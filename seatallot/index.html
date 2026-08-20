@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Seat Allotment System</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="firebase-init.js"></script>
+</head>
+<body>
+
+<div class="login-wrapper">
+    <div class="login-box">
+        <h2>Seat Allotment System</h2>
+
+        <!-- ADMIN LOGIN -->
+        <div style="margin-bottom:40px;">
+            <h3 style="color:#4a00e0; font-size:20px;">Admin Login</h3>
+            <input type="email" id="adminEmail" placeholder="Admin Email">
+            <input type="password" id="adminPassword" placeholder="Password">
+            <button onclick="adminLogin()">Admin Login</button>
+        </div>
+
+        <!-- STUDENT SECTION -->
+        <div style="padding-top:30px; border-top:2px solid #eee;">
+            <h3 style="color:#4a00e0; font-size:20px; margin-bottom:20px;">Check Your Seat</h3>
+            <input type="text" id="studentRoll" placeholder="Enter Your Roll Number (e.g. 3VC23CS001)">
+            <button onclick="checkStudentSeat()" style="background:#27ae60;">Find My Seat</button>
+        </div>
+    </div>
+</div>
+
+<!-- RESULT POPUP -->
+<div id="resultPopup" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; display:flex; justify-content:center; align-items:center;">
+    <div style="background:white; padding:40px; border-radius:20px; text-align:center; max-width:500px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+        <h2 id="popupTitle" style="color:#4a00e0; margin-bottom:20px;"></h2>
+        <p id="popupDetails" style="font-size:18px; line-height:1.6; margin:20px 0;"></p>
+        <button onclick="document.getElementById('resultPopup').style.display='none'" 
+                style="background:#e74c3c; padding:12px 30px; border-radius:50px;">Close</button>
+    </div>
+</div>
+
+<script>
+// Admin Login
+function adminLogin() {
+    const email = document.getElementById("adminEmail").value;
+    const password = document.getElementById("adminPassword").value;
+    if (!email || !password) return alert("Fill both fields");
+
+    auth.signInWithEmailAndPassword(email, password)
+        .then(() => window.location.href = "dashboard.html")
+        .catch(err => alert("Login Failed: " + err.message));
+}
+
+// Student Seat Check — AB 100% WORKING
+async function checkStudentSeat() {
+    const roll = document.getElementById("studentRoll").value.trim().toUpperCase();
+    if (!roll) return alert("Enter your Roll Number!");
+
+    try {
+        const snapshot = await db.collection("seating_allocations").get();
+        let found = false;
+
+        for (let doc of snapshot.docs) {
+            const data = doc.data();
+            const student = data.allocations?.find(s => s.roll.toUpperCase() === roll);
+            if (student) {
+                document.getElementById("popupTitle").innerHTML = `Seat Found!`;
+                document.getElementById("popupDetails").innerHTML = `
+                    <b>Roll:</b> ${student.roll}<br>
+                    <b>Name:</b> ${student.name}<br>
+                    <b>Department:</b> ${student.dept || 'N/A'}<br>
+                    <b>Room:</b> <span style="color:#e74c3c; font-weight:bold;">${data.roomNo}</span><br>
+                    <b>Seat No:</b> <span style="color:#27ae60; font-weight:bold;">${student.seat}</span><br>
+                    <b>Session:</b> ${data.sessionId}
+                `;
+                document.getElementById("resultPopup").style.display = "flex";
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            document.getElementById("popupTitle").innerHTML = `Not Found`;
+            document.getElementById("popupDetails").innerHTML = `No seat allocated for <b>${roll}</b><br><br>Please contact your exam department.`;
+            document.getElementById("resultPopup").style.display = "flex";
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("Error: " + err.message);
+    }
+}
+</script>
+
+</body>
+</html>

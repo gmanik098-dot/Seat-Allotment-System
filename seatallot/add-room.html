@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Manage Rooms</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script src="firebase-init.js"></script>
+
+  <style>
+    body { font-family: Arial; background: linear-gradient(135deg, #667eea, #764ba2); margin:0; padding:20px; min-height:100vh; }
+    .box { background:white; max-width:750px; margin:30px auto; padding:40px; border-radius:30px; box-shadow:0 25px 60px rgba(0,0,0,0.25); text-align:center; }
+    h2 { color:#667eea; font-size:30px; margin-bottom:30px; }
+    input { width:100%; padding:18px; margin:12px 0; border:2px solid #ddd; border-radius:18px; font-size:17px; background:#f9f9ff; }
+    input:focus { border-color:#667eea; outline:none; }
+    button { background:#667eea; color:white; padding:16px 50px; border:none; border-radius:50px; font-weight:bold; cursor:pointer; font-size:18px; box-shadow:0 12px 30px rgba(102,126,234,0.4); transition:0.3s; }
+    button:hover { transform:translateY(-4px); box-shadow:0 18px 40px rgba(102,126,234,0.5); }
+    .toggle-btn { background:#f39c12; margin:40px 0; padding:18px 60px; font-size:20px; }
+    .toggle-btn.active { background:#27ae60; }
+    table { width:100%; margin:30px 0; border-collapse:collapse; background:white; border-radius:20px; overflow:hidden; box-shadow:0 15px 40px rgba(0,0,0,0.2); }
+    th { background:#667eea; color:white; padding:18px; font-size:18px; }
+    td { padding:16px; text-align:center; font-size:17px; }
+    tr:nth-child(even) { background:#f8f9ff; }
+    .action-btn { padding:10px 18px; border:none; border-radius:10px; color:white; font-weight:bold; cursor:pointer; margin:0 5px; }
+    .edit { background:#f39c12; }
+    .delete { background:#e74c3c; }
+    .msg { margin:20px 0; font-size:18px; font-weight:bold; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>Add New Room</h2>
+  
+  <input type="text" id="roomNo" placeholder="Room No (e.g. R101)">
+  <input type="number" id="capacity" placeholder="Capacity (e.g. 60)">
+  <input type="number" id="rows" placeholder="Rows (optional)">
+  <input type="number" id="cols" placeholder="Cols (optional)">
+  
+  <button onclick="saveRoom()">Save Room</button>
+  <p class="msg" id="msg"></p>
+
+  <!-- YE BUTTON HAI — View All Rooms -->
+  <button class="toggle-btn" id="toggleBtn" onclick="toggleRooms()">View All Rooms</button>
+
+  <!-- Ye section toggle hoga -->
+  <div id="roomsSection" style="display:none; margin-top:30px;">
+    <h2>All Rooms List</h2>
+    <div id="roomsList">Click above to load rooms...</div>
+  </div>
+
+  <br><br>
+  <a href="dashboard.html" style="color:#667eea; text-decoration:none; font-size:18px;">Back to Dashboard</a>
+</div>
+
+<script>
+auth.onAuthStateChanged(user => { if (!user) location.href = "index.html"; });
+
+function showMsg(text, success = true) {
+  const el = document.getElementById("msg");
+  el.textContent = text;
+  el.style.color = success ? "#27ae60" : "#e74c3c";
+}
+
+async function saveRoom() {
+  const roomNo = document.getElementById("roomNo").value.trim();
+  const capacity = Number(document.getElementById("capacity").value);
+  const rows = document.getElementById("rows").value.trim() === "" ? null : Number(document.getElementById("rows").value);
+  const cols = document.getElementById("cols").value.trim() === "" ? null : Number(document.getElementById("cols").value);
+
+  if (!roomNo || !capacity) return showMsg("Room No & Capacity required!", false);
+
+  try {
+    const q = await db.collection("rooms").where("roomNo", "==", roomNo).get();
+    if (!q.empty) return showMsg("Room already exists!", false);
+
+    await db.collection("rooms").add({ roomNo, capacity, rows, cols });
+    showMsg("Room added successfully!");
+    clearForm();
+    if (document.getElementById("roomsSection").style.display === "block") loadRooms();
+  } catch (e) { showMsg("Error: " + e.message, false); }
+}
+
+function clearForm() {
+  document.getElementById("roomNo").value = "";
+  document.getElementById("capacity").value = "";
+  document.getElementById("rows").value = "";
+  document.getElementById("cols").value = "";
+}
+
+function toggleRooms() {
+  const section = document.getElementById("roomsSection");
+  const btn = document.getElementById("toggleBtn");
+
+  if (section.style.display === "none") {
+    section.style.display = "block";
+    btn.textContent = "Hide Rooms";
+    btn.classList.add("active");
+    loadRooms();
+  } else {
+    section.style.display = "none";
+    btn.textContent = "View All Rooms";
+    btn.classList.remove("active");
+  }
+}
+
+async function loadRooms() {
+  document.getElementById("roomsList").innerHTML = "Loading rooms...";
+  try {
+    const snap = await db.collection("rooms").orderBy("roomNo").get();
+    if (snap.empty) {
+      document.getElementById("roomsList").innerHTML = "<p style='color:#e74c3c; font-size:20px;'>No rooms added yet!</p>";
+      return;
+    }
+
+    let html = `<table>
+      <tr><th>Room No</th><th>Capacity</th><th>Rows</th><th>Cols</th><th>Actions</th></tr>`;
+
+    snap.forEach(doc => {
+      const r = doc.data();
+      html += `<tr>
+        <td><b>${r.roomNo}</b></td>
+        <td>${r.capacity}</td>
+        <td>${r.rows || '—'}</td>
+        <td>${r.cols || '—'}</td>
+        <td>
+          <button class="action-btn edit" onclick="editRoom('${doc.id}', '${r.roomNo}', ${r.capacity}, ${r.rows || 'null'}, ${r.cols || 'null'})">Edit</button>
+          <button class="action-btn delete" onclick="if(confirm('Delete ${r.roomNo}?')) db.collection('rooms').doc('${doc.id}').delete().then(()=>loadRooms())">Delete</button>
+        </td>
+      </tr>`;
+    });
+    html += `</table>`;
+    document.getElementById("roomsList").innerHTML = html;
+  } catch (e) {
+    document.getElementById("roomsList").innerHTML = "<p style='color:red;'>Error loading rooms</p>";
+  }
+}
+
+function editRoom(id, roomNo, capacity, rows, cols) {
+  const newNo = prompt("Edit Room No:", roomNo);
+  const newCap = prompt("Edit Capacity:", capacity);
+  if (!newNo || !newCap) return;
+
+  const newRows = prompt("Rows (leave blank if none):", rows === "null" ? "" : rows);
+  const newCols = prompt("Cols (leave blank if none):", cols === "null" ? "" : cols);
+
+  db.collection("rooms").doc(id).update({
+    roomNo: newNo,
+    capacity: Number(newCap),
+    rows: newRows ? Number(newRows) : null,
+    cols: newCols ? Number(newCols) : null
+  }).then(() => {
+    alert("Room updated!");
+    loadRooms();
+  });
+}
+</script>
+
+</body>
+</html>

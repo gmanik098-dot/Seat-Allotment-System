@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>All Students</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="firebase-init.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <h2>All Students List</h2>
+
+    <!-- BIG SEARCH BOX + BUTTON BELOW (exactly as you asked) -->
+    <div style="margin-bottom:30px; text-align:center;">
+        <input type="text" id="searchInput" placeholder="Search by Roll No or Name..." 
+               onkeyup="liveSearch()"
+               style="width:100%; max-width:600px; padding:20px; font-size:20px; border-radius:20px; 
+                      border:3px solid #ddd; outline:none; box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+        
+        <button onclick="liveSearch()" 
+                style="margin-top:15px; padding:16px 50px; background:#667eea; color:white; 
+                       border:none; border-radius:18px; font-weight:bold; font-size:19px; cursor:pointer;
+                       box-shadow:0 10px 30px rgba(102,126,234,0.4);">
+            Search
+        </button>
+    </div>
+
+    <div id="studentsTable">
+        <p style="font-size:18px; color:#666;">Connecting to Firebase...</p>
+    </div>
+
+    <a href="dashboard.html" class="back-link">Back to Dashboard</a>
+</div>
+
+<script>
+let allStudents = [];
+
+setTimeout(() => {
+    if (!window.db || !window.auth) {
+        document.getElementById("studentsTable").innerHTML = 
+            "<p style='color:red; font-size:18px;'>Firebase connection failed!<br>Check internet or firebase-init.js</p>";
+        return;
+    }
+    loadStudents();
+}, 3000);
+
+async function loadStudents() {
+    try {
+        const snapshot = await window.db.collection("students").get();
+        if (snapshot.empty) {
+            document.getElementById("studentsTable").innerHTML = 
+                `<p style="font-size:22px; color:#e74c3c; text-align:center; padding:40px;">
+                    No students added yet!<br><br>
+                    <b style="color:#667eea; font-size:24px;">Go to Add Student first</b>
+                </p>`;
+            return;
+        }
+
+        allStudents = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        displayStudents(allStudents);
+
+    } catch (err) {
+        document.getElementById("studentsTable").innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
+    }
+}
+
+function displayStudents(students) {
+    if (students.length === 0) {
+        document.getElementById("studentsTable").innerHTML = 
+            "<p style='text-align:center; color:#e74c3c; font-size:20px; padding:30px;'>No student found.</p>";
+        return;
+    }
+
+    let html = `<table style="width:100%; border-collapse:collapse; background:white; border-radius:18px; overflow:hidden; box-shadow:0 15px 40px rgba(0,0,0,0.25);">
+        <tr style="background:linear-gradient(135deg,#667eea,#764ba2); color:white;">
+            <th style="padding:22px; font-size:19px;">Roll No</th>
+            <th style="padding:22px; font-size:19px;">Name</th>
+            <th style="padding:22px; font-size:19px;">Dept</th>
+            <th style="padding:22px; font-size:19px;">Sem</th>
+            <th style="padding:22px; font-size:19px;">Actions</th>
+        </tr>`;
+
+    students.forEach(s => {
+        const roll = s.roll || '';
+        const name = s.name || '';
+        const dept = s.dept || '—';
+        const sem  = s.sem  || '—';
+
+        html += `<tr style="transition:0.3s;">
+            <td style="padding:18px; font-size:17px; text-align:center;"><b>${roll}</b></td>
+            <td style="padding:18px; font-size:17px;">${name}</td>
+            <td style="padding:18px; font-size:17px;">${dept}</td>
+            <td style="padding:18px; font-size:17px;">${sem}</td>
+            <td style="padding:18px; text-align:center;">
+                <button onclick="openEditModal('${s.id}', '${roll}', '${name}', '${s.dept || ''}', '${s.sem || ''}')" 
+                        style="background:#f39c12; color:white; padding:10px 22px; border:none; border-radius:12px; cursor:pointer; font-weight:bold;">
+                    Edit
+                </button>
+                <button onclick="deleteStudent('${s.id}','${roll}')" 
+                        style="background:#e74c3c; color:white; padding:10px 22px; border:none; border-radius:12px; cursor:pointer; margin-left:8px; font-weight:bold;">
+                    Delete
+                </button>
+            </td>
+        </tr>`;
+    });
+    html += `</table>`;
+    document.getElementById("studentsTable").innerHTML = html;
+}
+
+// LIVE SEARCH - works as you type
+function liveSearch() {
+    const query = document.getElementById("searchInput").value.trim().toLowerCase();
+    
+    if (query === "") {
+        displayStudents(allStudents);
+        return;
+    }
+
+    const filtered = allStudents.filter(s => {
+        const roll = (s.roll || "").toString().toLowerCase();
+        const name = (s.name || "").toLowerCase();
+        return roll.includes(query) || name.includes(query);
+    });
+
+    displayStudents(filtered);
+}
+
+// Delete
+function deleteStudent(id, roll) {
+    if (confirm(`Delete student ${roll} permanently?`)) {
+        window.db.collection("students").doc(id).delete()
+            .then(() => { alert("Deleted!"); loadStudents(); })
+            .catch(err => alert("Error: " + err.message));
+    }
+}
+
+// Edit Modal
+function openEditModal(id, roll, name, dept, sem) {
+    const modal = document.createElement('div');
+    modal.id = 'editModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); display:flex; align-items:center; justify-content:center; z-index:9999;';
+    modal.innerHTML = `
+        <div style="background:white; padding:35px; border-radius:25px; width:90%; max-width:520px; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+            <h2 style="text-align:center; color:#667eea; margin-bottom:25px; font-size:24px;">Edit Student</h2>
+            
+            <input type="text" id="editRoll" value="${roll}" placeholder="Roll No" style="width:100%; padding:15px; margin:10px 0; border:2px solid #ddd; border-radius:15px; font-size:17px;">
+            <input type="text" id="editName" value="${name}" placeholder="Name" style="width:100%; padding:15px; margin:10px 0; border:2px solid #ddd; border-radius:15px; font-size:17px;">
+            <input type="text" id="editDept" value="${dept}" placeholder="Department" style="width:100%; padding:15px; margin:10px 0; border:2px solid #ddd; border-radius:15px; font-size:17px;">
+            <input type="text" id="editSem" value="${sem}" placeholder="Semester" style="width:100%; padding:15px; margin:10px 0; border:2px solid #ddd; border-radius:15px; font-size:17px;">
+            
+            <div style="text-align:right; margin-top:25px;">
+                <button onclick="document.getElementById('editModal')?.remove()" 
+                        style="padding:12px 25px; background:#95a5a6; color:white; border:none; border-radius:15px; cursor:pointer; font-weight:bold;">
+                    Cancel
+                </button>
+                <button onclick="saveEdit('${id}')" 
+                        style="padding:12px 35px; margin-left:12px; background:#667eea; color:white; border:none; border-radius:15px; cursor:pointer; font-weight:bold;">
+                    Save Changes
+                </button>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+}
+
+function saveEdit(id) {
+    const roll = document.getElementById('editRoll').value.trim();
+    const name = document.getElementById('editName').value.trim();
+    const dept = document.getElementById('editDept').value.trim();
+    const sem  = document.getElementById('editSem').value.trim();
+
+    if (!roll || !name) return alert("Roll No and Name are required!");
+
+    window.db.collection("students").doc(id).update({ roll, name, dept, sem })
+        .then(() => {
+            alert("Updated successfully!");
+            document.getElementById('editModal').remove();
+            loadStudents();
+        })
+        .catch(err => alert("Error: " + err.message));
+}
+</script>
+
+</body>
+</html>

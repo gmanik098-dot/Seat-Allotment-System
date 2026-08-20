@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Generate Seating</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script src="firebase-init.js"></script>
+</head>
+<body>
+  <h2>Generate Seating</h2>
+  <div class="box">
+    <input id="sessionId" placeholder="Session ID (e.g. May2026_CS_SEM4)">
+    <label>
+      <input type="checkbox" id="interleaveDept"> Interleave by Department (reduce adjacent same-dept)
+    </label>
+    <button id="generateBtn">Generate Seating</button>
+    <p id="genMsg"></p>
+  </div>
+
+  <script>
+    auth.onAuthStateChanged(user => {
+      if (!user) window.location.href = "index.html";
+    });
+
+    function showMsg(text, ok=true) {
+      const el = document.getElementById('genMsg');
+      el.textContent = text;
+      el.style.color = ok ? 'green' : 'red';
+    }
+
+    // split array into chunks of size n
+    function chunkArray(arr, n) {
+      const out = [];
+      for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+      return out;
+    }
+
+    // interleave students by dept - simple round-robin
+    function interleaveByDept(students) {
+      const byDept = {};
+      students.forEach(s => {
+        const d = s.dept || '___';
+        byDept[d] = byDept[d] || [];
+        byDept[d].push(s);
+      });
+      const depts = Object.keys(byDept);
+      const interleaved = [];
+      while (true) {
+        let added = false;
+        for (const d of depts) {
+          if (byDept[d].length) {
+            interleaved.push(byDept[d].shift());
+            added = true;
+          }
+        }
+        if (!added) break;
+      }
+      return interleaved;
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', async () => {
+      const sessionId = (document.getElementById('sessionId').value || '').trim();
+      const interleave = document.getElementById('interleaveDept').checked;
+      if (!sessionId) return showMsg('Enter a session ID', false);
+
+      if (!confirm('Generate seating for session "' + sessionId + '"? This may overwrite existing allocations for the same session & rooms.')) {
+        return;
+      }
+
+      showMsg('Generating... (please wait)', true);
+
+      try {
+        // 1. fetch students
+        const stSnap = await db.collection('students').orderBy('roll').get();
+        if (stSnap.empty) return showMsg('No students found', false);
+        let students = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // 2. optionally interleave by dept
+        if (interleave) students = interleaveByDept(students);
+
+        // 3. fetch rooms sorted by roomNo
+        const rmSnap = await db.collection('rooms').orderBy('roomNo').get();
+        if (rmSnap.empty) return showMsg('No rooms found. Add rooms first.', false);
+        const rooms = rmSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // 4. allocation
+        let sIndex = 0;
+        const writes = []; // each write: {ref, data}
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+
+        for (const room of rooms) {
+          const cap = Number(room.capacity) || 0;
+          const allocs = [];
+          for (let seatNum = 1; seatNum <= cap; seatNum++) {
+            if (sIndex >= students.length) break;
+            const st = students[sIndex++];
+            allocs.push({
+              seat: `S${seatNum}`,
+              roll: st.roll,
+              name: st.name,
+              dept: st.dept || '',
+              studentId: st.id
+            });
+          }
+
+          const docId = `${sessionId}_${room.roomNo}`;
+          const docRef = db.collection('seating_allocations').doc(docId);
+          writes.push({
+            ref: docRef,
+            data: {
+              sessionId,
+              roomNo: room.roomNo,
+              allocations: allocs,
+              generatedAt: now,
+              totalStudentsInRoom: allocs.length
+            }
+          });
+        }
+
+        // warn if seats < students or seats > students
+        const totalSeats = rooms.reduce((a, r) => a + (Number(r.capacity) || 0), 0);
+        if (students.length > totalSeats) {
+          if (!confirm(`Warning: total students (${students.length}) exceed total seats (${totalSeats}). Some students will be unallocated. Continue?`)) {
+            showMsg('Generation cancelled', false);
+            return;
+          }
+        }
+
+        // 5. commit writes in batches of <= 500 (Firestore limit)
+        const chunks = chunkArray(writes, 400); // safe margin
+        for (const chunk of chunks) {
+          const batch = db.batch();
+          for (const w of chunk) {
+            batch.set(w.ref, w.data, { merge: true });
+          }
+          await batch.commit();
+        }
+
+        showMsg('Seating generated successfully. Check View Seating.', true);
+      } catch (err) {
+        console.error(err);
+        showMsg('Error: ' + err.message, false);
+      }
+    });
+  </script>
+</body>
+</html>

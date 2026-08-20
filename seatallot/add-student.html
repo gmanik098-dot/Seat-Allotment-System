@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Add Student</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="firebase-init.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <h2>Add Student</h2>
+
+    <input type="text" id="roll" placeholder="Roll Number (e.g. 3VC23CS001)">
+    <input type="text" id="name" placeholder="Full Name">
+    <input type="text" id="dept" placeholder="Department (e.g. CSE)">
+    <input type="text" id="sem" placeholder="Semester">
+
+    <button id="saveBtn">Save Student</button>
+    <p id="msg"></p>
+    <a href="dashboard.html" class="back-link">Back to Dashboard</a>
+</div>
+
+<script>
+    auth.onAuthStateChanged(user => {
+        if (!user) { alert("Login first!"); window.location.href = "index.html"; }
+    });
+
+    function showMsg(text, success = true) {
+        const msg = document.getElementById("msg");
+        msg.textContent = text;
+        msg.style.background = success ? "#d4edda" : "#f8d7da";
+        msg.style.color = success ? "#155724" : "#721c24";
+    }
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+        const roll = document.getElementById("roll").value.trim().toUpperCase();
+        const name = document.getElementById("name").value.trim();
+
+        if (!roll || !name) return showMsg("Roll & Name required!", false);
+
+        try {
+            const snapshot = await db.collection("students").get();
+            let exists = false;
+
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                if (data.roll && data.roll.toString().toUpperCase() === roll) {
+                    exists = true;
+                }
+            });
+
+            if (exists) return showMsg("This Roll Number already exists!", false);
+
+            await db.collection("students").add({
+                roll: roll,
+                name: name,
+                dept: document.getElementById("dept").value.trim() || null,
+                sem: document.getElementById("sem").value.trim() || null,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            showMsg("Student added successfully!", true);
+            document.querySelectorAll("input").forEach(i => i.value = "");
+
+        } catch (err) {
+            console.error(err);
+            showMsg("Error: " + err.message, false);
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="firebase-init.js"></script>
+</head>
+<body>
+
+<!-- SIRF EK HI LOGOUT BUTTON — TOP RIGHT MEIN CHHOTA -->
+<button class="logout-icon" id="logoutBtn">Logout</button>
+
+
+
+<div class="container">
+    <h2>Seat Allotment System</h2>
+    <div class="menu">
+        <a href="add-student.html">Add Student</a>
+        <a href="add-room.html">Add Room</a>
+        <a href="generate-seating.html">Generate Seating</a>
+        <a href="view-seating.html">View Seating</a>
+        <a href="view-students.html">View & Edit Students</a>
+    </div>
+</div>
+
+<script>
+    document.getElementById("logoutBtn").addEventListener("click", function() {
+        firebase.auth().signOut().then(() => {
+            window.location.href = "index.html";
+        });
+    });
+</script>
+
+</body>
+</html>

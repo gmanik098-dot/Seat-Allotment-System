@@ -1,0 +1,213 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    color: #333;
+    padding: 20px;
+}
+
+/* LOGIN PAGE */
+.login-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.login-box {
+    background: white;
+    padding: 60px 50px;
+    border-radius: 28px;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.35);
+    width: 100%;
+    max-width: 460px;
+    text-align: center;
+}
+
+.login-box h2 {
+    color: #4a00e0;
+    font-size: 34px;
+    margin-bottom: 40px;
+    font-weight: 700;
+}
+
+.login-box input {
+    width: 100%;
+    padding: 18px;
+    margin: 14px 0;
+    border: 2px solid #e0e0e0;
+    border-radius: 16px;
+    font-size: 17px;
+}
+
+.login-box input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 5px rgba(102,126,234,0.2);
+}
+
+.login-box button {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-size: 19px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    box-shadow: 0 12px 30px rgba(102,126,234,0.4);
+    transition: 0.3s;
+}
+
+.login-box button:hover {
+    transform: translateY(-4px);
+}
+
+/* ALL OTHER PAGES (Add Student, Add Room, etc.) */
+.container {
+    max-width: 620px;
+    margin: 60px auto;
+    background: white;
+    padding: 50px;
+    border-radius: 28px;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.35);
+    text-align: center;
+}
+
+h2 {
+    color: #4a00e0;
+    font-size: 32px;
+    margin-bottom: 40px;
+    font-weight: 700;
+}
+
+input, select {
+    width: 100%;
+    padding: 18px;
+    margin: 12px 0;
+    border: 2px solid #e0e0e0;
+    border-radius: 16px;
+    font-size: 17px;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 5px rgba(102,126,234,0.2);
+}
+
+button, .btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 15px 0;
+    box-shadow: 0 12px 30px rgba(102,126,234,0.4);
+    transition: 0.3s;
+}
+
+button:hover, .btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 40px rgba(102,126,234,0.5);
+}
+
+/* DASHBOARD MENU */
+.menu a {
+    display: block;
+    padding: 24px;
+    margin: 20px 0;
+    background: linear-gradient(135deg, #5c1eb8, #fecfef);
+    color: white;
+    text-decoration: none;
+    border-radius: 20px;
+    font-size: 20px;
+    font-weight: 600;
+    box-shadow: 0 15px 35px rgba(255,154,158,0.35);
+    transition: 0.3s;
+}
+
+.menu a:hover {
+    transform: translateY(-8px);
+}
+
+/* BACK LINK */
+.back-link {
+    display: block;
+    margin-top: 30px;
+    color: #667eea;
+    font-weight: 600;
+    font-size: 17px;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+/* LOGOUT BUTTON — TOP-RIGHT, CHHOTA, CLEAN, AUR EK HI */
+.logout-icon {
+    position: fixed;
+    top: 40px;
+    right: 40px;
+    width: 60px;
+    height: 50px;
+    background: rgb(236, 1, 1);
+    color: #e1e4f4;
+    border: 2px solid #667eea;
+    box-sizing: 40px;      /* round shape */
+    font-size: 15px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 99999;
+    box-shadow: 0 6px 15px rgba(8, 8, 8, 0.899);
+    transition: 0.25s ease;
+}
+
+.logout-icon:hover {
+    background: #f00707;
+    color: white;
+    transform: scale(1.1);
+}
+
+
+/* MESSAGES */
+#msg, #viewMsg, #genMsg, #roomMsg {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 17px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 480px) {
+    .container, .login-box {
+        margin: 20px;
+        padding: 40px 25px;
+    }
+    h2 { font-size: 28px; }
+    .top-logout-btn {
+        top: 15px;
+        right: 15px;
+        padding: 8px 16px;
+        font-size: 13px;
+    }
+}

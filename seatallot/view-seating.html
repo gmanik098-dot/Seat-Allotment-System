@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>View Seating</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="firebase-init.js"></script>
+    <style>
+        .room { background:white; margin:20px 0; padding:20px; border-radius:16px; box-shadow:0 8px 25px rgba(0,0,0,0.1); }
+        .room h3 { color:#4a00e0; margin-bottom:15px; font-size:22px; }
+        .seat-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px,1fr)); gap:12px; }
+        .seat { background:#f0f2f5; padding:14px; border-radius:12px; font-size:15px; }
+        .seat .no { font-weight:bold; color:#4a00e0; }
+        .print-btn { background:#e74c3c; padding:15px 30px; font-size:18px; margin:20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>View Seating Arrangement</h2>
+
+    <input type="text" id="sessionSelect" placeholder="Session ID (e.g. jan2025-cse-5th)">
+    <button onclick="loadSession()">Load Full Seating</button>
+
+    <div id="results"></div>
+    <p id="viewMsg"></p>
+
+    <button class="print-btn" onclick="window.print()">Print All Rooms</button>
+    <a href="dashboard.html" class="back-link">Back to Dashboard</a>
+</div>
+
+<script>
+    auth.onAuthStateChanged(user => {
+        if (!user) window.location.href = "index.html";
+    });
+
+    async function loadSession() {
+        const sessionId = document.getElementById('sessionSelect').value.trim();
+        if (!sessionId) return alert("Enter Session ID");
+
+        document.getElementById('results').innerHTML = "<h3>Loading seating for " + sessionId + "...</h3>";
+        
+        try {
+            const q = await db.collection('seating_allocations')
+                            .where('sessionId', '==', sessionId)
+                            .orderBy('roomNo')
+                            .get();
+
+            if (q.empty) {
+                document.getElementById('results').innerHTML = "<p>No seating found for this session.</p>";
+                return;
+            }
+
+            let html = `<h2 style="text-align:center; color:#4a00e0;">Seating Arrangement - ${sessionId.toUpperCase()}</h2><br>`;
+
+            q.docs.forEach(doc => {
+                const data = doc.data();
+                html += `<div class="room">
+                    <h3>Room: ${data.roomNo} (${data.allocations.length} students)</h3>
+                    <div class="seat-grid">`;
+
+                data.allocations.forEach((s, i) => {
+                    html += `<div class="seat">
+                        <div class="no">Seat ${i+1}</div>
+                        <div><b>${s.roll}</b></div>
+                        <div>${s.name}</div>
+                        <div style="font-size:13px; color:#666;">${s.dept || ''}</div>
+                    </div>`;
+                });
+
+                html += `</div></div>`;
+            });
+
+            document.getElementById('results').innerHTML = html;
+
+        } catch (err) {
+            console.error(err);
+            alert("Error: " + err.message);
+        }
+    }
+</script>
+
+</body>
+</html>
